@@ -71,7 +71,10 @@ module.exports = async function handler(req, res) {
         if (player.role !== "guest") {
           return jsonResponse(res, 403, { error: "Seuls les invités envoient des actions distantes." });
         }
-        if (room.state && room.state.activePlayer !== player.playerId) {
+        if (!room.state || !room.state.gameStarted) {
+          return jsonResponse(res, 403, { error: "La partie n'a pas encore commencé." });
+        }
+        if (room.state.activePlayer !== player.playerId) {
           return jsonResponse(res, 403, { error: "Ce n'est pas votre tour." });
         }
         const action = Object.assign({}, body.action, {

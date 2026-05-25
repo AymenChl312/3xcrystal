@@ -25,16 +25,31 @@ function onlineIsActive() {
 }
 
 function onlineIsMyTurn() {
-  return state && state.activePlayer === window.ONLINE.playerId;
+  return state && window.ONLINE && state.activePlayer === window.ONLINE.playerId;
+}
+
+/** En ligne : seulement son camp, seulement quand c'est notre tour. */
+function onlineCanActAs(logicalPlayerId) {
+  if (!onlineIsActive()) return true;
+  if (!state || !state.gameStarted) return false;
+  if (logicalPlayerId != null && logicalPlayerId !== window.ONLINE.playerId) {
+    showToast("Vous ne pouvez jouer que vos propres cartes.", true);
+    return false;
+  }
+  if (!onlineIsMyTurn()) {
+    showToast("Ce n'est pas votre tour.", true);
+    return false;
+  }
+  return true;
+}
+
+function onlineCanAct() {
+  if (!onlineIsActive()) return true;
+  return onlineCanActAs(window.ONLINE.playerId);
 }
 
 function onlineBeforeAction(type, payload) {
-  if (!onlineIsActive()) return true;
-  if (!state || !state.gameStarted) return false;
-  if (!onlineIsMyTurn()) {
-    showToast("Ce n'est pas votre tour", true);
-    return false;
-  }
+  if (!onlineCanAct()) return false;
   if (!window.ONLINE.isHost) {
     onlineSendAction(type, payload || {});
     return false;
@@ -85,9 +100,14 @@ function onlineSerializeState(s) {
 }
 
 function onlineMergeViewerHand(remoteState) {
-  if (!remoteState || !state || !window.ONLINE) return remoteState;
+  if (!remoteState || !window.ONLINE) return remoteState;
   const pid = window.ONLINE.playerId;
-  if (state.players[pid] && state.players[pid].hand) {
+  const remotePlayer = remoteState.players && remoteState.players[pid];
+  const remoteHand = remotePlayer ? remotePlayer.hand : null;
+  if (remoteHand && remoteHand.length && !remoteHand[0].hidden) {
+    return remoteState;
+  }
+  if (state && state.players[pid] && state.players[pid].hand) {
     remoteState.players[pid].hand = state.players[pid].hand;
   }
   return remoteState;
@@ -249,6 +269,9 @@ function onlineExecuteAction(action) {
         window.ONLINE._pendingPickAmount = null;
       }
       break;
+    case "skip_placement":
+      skipOptionalPlacement();
+      break;
     default:
       break;
   }
@@ -338,6 +361,34 @@ function onlinePatchActions() {
     origPlace(card, slotIdx);
   };
 
+  const origBeginPlacement = beginPlacement;
+  beginPlacement = function (card) {
+    if (!onlineCanAct()) return;
+    origBeginPlacement(card);
+  };
+
+  const origHeroClick = onHeroBoardClick;
+  onHeroBoardClick = function (playerId, slotIdx) {
+    if (!onlineCanActAs(playerId)) return;
+    origHeroClick(playerId, slotIdx);
+  };
+
+  const origTargetClick = onTargetClick;
+  onTargetClick = function (playerId, slot) {
+    if (!onlineCanAct()) return;
+    origTargetClick(playerId, slot);
+  };
+
+  const origSkipPlacement = skipOptionalPlacement;
+  skipOptionalPlacement = function () {
+    if (!onlineCanAct()) return;
+    if (!window.ONLINE.isHost) {
+      onlineSendAction("skip_placement", {});
+      return;
+    }
+    origSkipPlacement();
+  };
+
   const origDefend = actionDefend;
   actionDefend = function () {
     if (!onlineBeforeAction("defend")) return;
@@ -347,10 +398,7 @@ function onlinePatchActions() {
   const origAttack = actionSelectAttack;
   actionSelectAttack = function (attackIndex) {
     if (!onlineIsActive()) return origAttack(attackIndex);
-    if (!onlineIsMyTurn()) {
-      showToast("Ce n'est pas votre tour", true);
-      return;
-    }
+    if (!onlineCanAct()) return;
     if (window.ONLINE.isHost) return origAttack(attackIndex);
     const hero = currentActionHero();
     if (!hero) return;

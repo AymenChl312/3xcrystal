@@ -104,6 +104,9 @@ function isActivePlayer(playerId) {
 
 function canViewPlayerHand(logicalPlayerId) {
   if (!state) return false;
+  if (typeof onlineIsActive === "function" && onlineIsActive() && window.ONLINE) {
+    return logicalPlayerId === window.ONLINE.playerId;
+  }
   const viewer = getViewerPlayerId();
   if (viewer) return logicalPlayerId === viewer;
   return logicalPlayerId === state.activePlayer;
