@@ -164,12 +164,12 @@
       grid-template-rows: minmax(0, 1.05fr) minmax(0, 1fr);
       padding: calc(var(--hud-top) + var(--log-panel-h) + 6px) 10px 14px;
       gap: 6px;
-      --card-w: clamp(88px, 10vw, 148px);
+      --card-w: clamp(94px, 10.5vw, 154px);
       --card-h: calc(var(--card-w) * 1.4);
-      --card-w-hand: clamp(72px, 8.5vw, 118px);
+      --card-w-hand: clamp(80px, 9vw, 126px);
       --card-h-hand: calc(var(--card-w-hand) * 1.4);
-      --player-panel-w: clamp(220px, 28vw, 360px);
-      --player-panel-h: clamp(152px, 22vh, 210px);
+      --player-panel-w: clamp(340px, 42vw, 500px);
+      --player-panel-h: clamp(260px, 34vh, 340px);
     }
     .board.players-3 .player-east { display: none; }
     .board.players-3 .player-zone {
@@ -183,10 +183,10 @@
       justify-content: flex-start;
     }
     .board.players-3 .player-zone > .player-panel {
-      width: min(var(--player-panel-w), 100%);
-      height: min(var(--player-panel-h), 100%);
-      max-width: min(var(--player-panel-w), 100%);
-      max-height: min(var(--player-panel-h), 100%);
+      width: var(--player-panel-w);
+      height: var(--player-panel-h);
+      max-width: 100%;
+      max-height: 100%;
       flex-shrink: 0;
     }
     .board.players-3 .player-west .player-panel {
@@ -199,12 +199,12 @@
       transform: none;
     }
     .board.players-4 {
-      --card-w: clamp(84px, 9vw, 136px);
+      --card-w: clamp(90px, 9.5vw, 142px);
       --card-h: calc(var(--card-w) * 1.4);
-      --card-w-hand: clamp(68px, 7.5vw, 108px);
+      --card-w-hand: clamp(76px, 8vw, 114px);
       --card-h-hand: calc(var(--card-w-hand) * 1.4);
-      --player-panel-w: clamp(220px, 28vw, 360px);
-      --player-panel-h: clamp(152px, 22vh, 210px);
+      --player-panel-w: clamp(340px, 42vw, 500px);
+      --player-panel-h: clamp(260px, 34vh, 340px);
       padding: calc(var(--hud-top) + var(--log-panel-h) + 6px) 8px 10px;
       gap: 6px;
     }
@@ -219,10 +219,10 @@
       justify-content: flex-start;
     }
     .board.players-4 .player-zone > .player-panel {
-      width: min(var(--player-panel-w), 100%);
-      height: min(var(--player-panel-h), 100%);
-      max-width: min(var(--player-panel-w), 100%);
-      max-height: min(var(--player-panel-h), 100%);
+      width: var(--player-panel-w);
+      height: var(--player-panel-h);
+      max-width: 100%;
+      max-height: 100%;
       flex-shrink: 0;
       flex-direction: row;
       padding: 6px 4px;
@@ -276,11 +276,17 @@
     .board.players-4 .player-east .pm-bar-outer-vert {
       min-height: 56px;
     }
-    .board.players-3 .player-west .terrain-row {
+    .board.players-3 .player-west .terrain-row,
+    .board.players-4 .player-west .terrain-row,
+    .board.players-4 .player-east .terrain-row {
       flex: 0 1 auto;
-      gap: 4px;
+      min-height: 0;
+      max-height: 100%;
+      overflow: hidden;
     }
-    .board.players-3 .player-west .hand-row {
+    .board.players-3 .player-west .hand-row,
+    .board.players-4 .player-west .hand-row,
+    .board.players-4 .player-east .hand-row {
       max-height: none;
       overflow: hidden;
     }

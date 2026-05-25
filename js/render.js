@@ -443,8 +443,7 @@ function layoutHandFan(handRow, displayZoneId) {
   if (vertical) {
     const handH = handRow.clientHeight;
     const bodyH = panelBody ? panelBody.clientHeight : 0;
-    const maxH = bodyH > 48 ? bodyH * 0.42 : 200;
-    containerSize = handH > 48 ? handH : maxH;
+    containerSize = handH > 48 ? handH - 6 : Math.max(140, bodyH * 0.52);
   } else {
     const handW = handRow.clientWidth;
     const bodyW = panelBody ? panelBody.clientWidth : 0;
@@ -630,6 +629,24 @@ function updatePlayAreaVars() {
   document.documentElement.style.setProperty("--play-area-w", getPlayAreaWidth() + "px");
 }
 
+function syncUniformPanelSize() {
+  if (!gameBoardEl || PLAYER_COUNT < 3) return;
+  let targetW = Math.min(500, Math.max(320, window.innerWidth * 0.42));
+  let targetH = Math.min(340, Math.max(250, (window.innerHeight - 210) * 0.36));
+  let fitW = targetW;
+  let fitH = targetH;
+  ALL_PLAYER_IDS.forEach(function (zoneId) {
+    const zone = document.getElementById("zone-" + zoneId);
+    if (!zone || zone.style.display === "none") return;
+    fitW = Math.min(fitW, zone.clientWidth);
+    fitH = Math.min(fitH, zone.clientHeight);
+  });
+  fitW = Math.max(300, Math.min(targetW, fitW - 2));
+  fitH = Math.max(230, Math.min(targetH, fitH - 2));
+  gameBoardEl.style.setProperty("--player-panel-w", fitW + "px");
+  gameBoardEl.style.setProperty("--player-panel-h", fitH + "px");
+}
+
 function clearViewportCardFit() {
   if (!gameBoardEl) return;
   gameBoardEl.style.removeProperty("--card-w");
@@ -655,7 +672,7 @@ function estimateInitialCardSizeFromZones() {
     const slots = Math.max(3, handCount);
     const vertical = zoneId === "west" || zoneId === "east";
     const avail = vertical
-      ? Math.max(80, (handRow && handRow.clientHeight > 48 ? handRow.clientHeight : body.clientHeight * 0.38) - 12)
+      ? Math.max(80, (handRow && handRow.clientHeight > 48 ? handRow.clientHeight : body.clientHeight * 0.48) - 12)
       : Math.max(80, (handRow && handRow.clientWidth > 80 ? handRow.clientWidth : body.clientWidth) - 16);
     const maxHandW = vertical
       ? Math.floor(avail / (slots * 0.78 + 0.25))
@@ -719,6 +736,10 @@ function computeViewportOverflowScale() {
       }
     }
 
+    if (body.scrollHeight > body.clientHeight + 2) {
+      scale = Math.min(scale, body.clientHeight / body.scrollHeight);
+    }
+
     const hand = body.querySelector(".hand-row");
     if (hand && hand.querySelector(".card-slot")) {
       const handAvailW = Math.max(48, hand.clientWidth - 8);
@@ -769,6 +790,7 @@ function fitViewportLayout(pass) {
 
   updatePlayAreaVars();
   if (pass === 0) {
+    syncUniformPanelSize();
     clearViewportCardFit();
     estimateInitialCardSizeFromZones();
   }
