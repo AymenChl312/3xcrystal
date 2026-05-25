@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>3x Cristal</title>
+  <link rel="stylesheet" href="css/lobby.css">
+</head>
+<body>
+  <div class="lobby-bg"></div>
+  <main class="lobby">
+    <header class="lobby-header">
+      <h1>3× Cristal</h1>
+      <p class="lobby-tagline">Jeu de cartes — 2 à 4 joueurs</p>
+    </header>
+
+    <section class="lobby-card lobby-profile">
+      <h2>Votre profil</h2>
+      <label class="field">
+        <span>Prénom / pseudo</span>
+        <input type="text" id="displayName" maxlength="24" placeholder="Votre pseudo" autocomplete="nickname">
+      </label>
+    </section>
+
+    <div class="lobby-actions">
+      <section class="lobby-card">
+        <h2>Créer une partie</h2>
+        <p class="hint">Choisissez un mot de passe et communiquez-le à votre adversaire.</p>
+        <label class="field">
+          <span>Mot de passe de la partie</span>
+          <input type="password" id="hostPassword" minlength="4" maxlength="32" placeholder="Mot de passe" autocomplete="new-password">
+        </label>
+        <button type="button" class="btn btn-primary" id="btnHost">Héberger une partie</button>
+      </section>
+
+      <section class="lobby-card">
+        <h2>Rejoindre une partie</h2>
+        <p class="hint">Entrez le même mot de passe que l'hôte.</p>
+        <label class="field">
+          <span>Mot de passe de la partie</span>
+          <input type="password" id="joinPassword" minlength="4" maxlength="32" placeholder="Mot de passe" autocomplete="current-password">
+        </label>
+        <button type="button" class="btn btn-secondary" id="btnJoin">Rejoindre</button>
+      </section>
+    </div>
+
+    <section class="lobby-card lobby-local">
+      <h2>Jouer en local</h2>
+      <p class="hint">Hotseat sur le même écran.</p>
+      <label class="field">
+        <span>Nombre de joueurs</span>
+        <select id="localPlayerCount">
+          <option value="2">2 joueurs</option>
+          <option value="3">3 joueurs</option>
+          <option value="4">4 joueurs</option>
+        </select>
+      </label>
+      <a class="btn btn-ghost" id="localGameLink" href="game.html?local=1&amp;players=2">Partie locale</a>
+    </section>
+
+    <p class="lobby-message" id="lobbyMessage" role="status"></p>
+  </main>
+  <script src="js/lobby.js"></script>
+</body>
+</html>

@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>3x Cristal — Partie</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div class="online-bar" id="onlineBar" hidden>
+    <span class="online-status" id="onlineStatus"></span>
+    <span class="online-opponent" id="onlineOpponent"></span>
+    <a class="online-leave" href="/">Quitter</a>
+  </div>
+  <div class="top-bar">
+    <h1>3× Cristal</h1>
+    <span class="phase-indicator" id="phaseIndicator">Initialisation</span>
+    <span class="active-turn-badge" id="turnBadge"></span>
+    <button type="button" class="primary" id="btnShuffle" hidden>Mélanger</button>
+    <button type="button" id="btnReset" hidden>Reset</button>
+  </div>
+  <div class="board players-2" id="gameBoard">
+    <div class="player-zone player-north" id="zone-north"></div>
+    <div class="player-zone player-west" id="zone-west"></div>
+    <div class="center-zone">
+      <div class="center-row">
+        <div class="center-pile pile-discard">
+          <span class="pile-label">Défausse</span>
+          <div id="discardDisplay"></div>
+          <span class="pile-count"><span id="discardCount">0</span> cartes</span>
+        </div>
+        <div class="center-pile pile-deck">
+          <span class="pile-label">Pioche</span>
+          <div class="card-slot deck-back" id="deckDisplay"></div>
+          <span class="pile-count"><span id="deckCount">0</span> cartes</span>
+        </div>
+      </div>
+    </div>
+    <div class="player-zone player-east" id="zone-east"></div>
+    <div class="player-zone player-south" id="zone-south"></div>
+  </div>
+  <div class="target-banner" id="targetBanner"></div>
+  <div class="pick-overlay" id="pickOverlay">
+    <div class="pick-box">
+      <h3 id="pickTitle">Choisir</h3>
+      <div class="pick-cards" id="pickCards"></div>
+      <div class="pick-slot-btns" id="pickSlotBtns"></div>
+      <div class="pick-player-btns" id="pickPlayerBtns"></div>
+      <div class="pick-amount" id="pickAmount"></div>
+      <button type="button" class="pick-cancel" id="pickCancel">Annuler</button>
+    </div>
+  </div>
+  <div class="win-overlay" id="winOverlay">
+    <div class="win-box">
+      <h2 id="winTitle">Victoire</h2>
+      <p id="winText"></p>
+      <button type="button" class="primary" id="btnNewGame">Nouvelle partie</button>
+    </div>
+  </div>
+  <div class="card-preview-layer" id="cardPreviewLayer">
+    <div class="card-preview-wrap">
+      <div class="card-preview-card" id="cardPreviewCard"></div>
+      <span class="card-preview-name" id="cardPreviewName"></span>
+    </div>
+  </div>
+  <div class="game-log-panel" id="gameLogPanel"></div>
+  <div class="toast" id="toast"></div>
+  <script src="js/config.js"></script>
+  <script src="js/cards-data.js"></script>
+  <script src="js/cards.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/passives.js"></script>
+  <script src="js/log.js"></script>
+  <script src="js/animations.js"></script>
+  <script src="js/turn.js"></script>
+  <script src="js/combat.js"></script>
+  <script src="js/special-rules.js"></script>
+  <script src="js/effects.js"></script>
+  <script src="js/actions.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/online.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
