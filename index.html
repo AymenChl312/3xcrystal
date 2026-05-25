@@ -25,7 +25,15 @@
     <div class="lobby-actions">
       <section class="lobby-card">
         <h2>Créer une partie</h2>
-        <p class="hint">Choisissez un mot de passe et communiquez-le à votre adversaire.</p>
+        <p class="hint">Choisissez le nombre de joueurs et un mot de passe à partager.</p>
+        <label class="field">
+          <span>Nombre de joueurs</span>
+          <select id="hostPlayerCount">
+            <option value="2">2 joueurs</option>
+            <option value="3">3 joueurs</option>
+            <option value="4">4 joueurs</option>
+          </select>
+        </label>
         <label class="field">
           <span>Mot de passe de la partie</span>
           <input type="password" id="hostPassword" minlength="4" maxlength="32" placeholder="Mot de passe" autocomplete="new-password">
@@ -35,7 +43,7 @@
 
       <section class="lobby-card">
         <h2>Rejoindre une partie</h2>
-        <p class="hint">Entrez le même mot de passe que l'hôte.</p>
+        <p class="hint">Même mot de passe que l'hôte (jusqu'à 3 invités selon la partie).</p>
         <label class="field">
           <span>Mot de passe de la partie</span>
           <input type="password" id="joinPassword" minlength="4" maxlength="32" placeholder="Mot de passe" autocomplete="current-password">

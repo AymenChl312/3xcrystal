@@ -8,26 +8,48 @@ const btnHost = document.getElementById("btnHost");
 const btnJoin = document.getElementById("btnJoin");
 const lobbyMessageEl = document.getElementById("lobbyMessage");
 const localPlayerCountEl = document.getElementById("localPlayerCount");
+const hostPlayerCountEl = document.getElementById("hostPlayerCount");
 const localGameLinkEl = document.getElementById("localGameLink");
 
-function updateLocalGameLink() {
-  if (!localGameLinkEl || !localPlayerCountEl) return;
-  const count = localPlayerCountEl.value || "2";
-  localGameLinkEl.href = "game.html?local=1&players=" + count;
+function getStoredPlayerCount() {
+  try {
+    return sessionStorage.getItem("3xcristal.playerCount") || "2";
+  } catch (e) {
+    return "2";
+  }
+}
+
+function syncPlayerCountSelects(count) {
+  if (localPlayerCountEl && localPlayerCountEl.querySelector('option[value="' + count + '"]')) {
+    localPlayerCountEl.value = count;
+  }
+  if (hostPlayerCountEl && hostPlayerCountEl.querySelector('option[value="' + count + '"]')) {
+    hostPlayerCountEl.value = count;
+  }
   try {
     sessionStorage.setItem("3xcristal.playerCount", count);
   } catch (e) {}
 }
 
+function updateLocalGameLink() {
+  if (!localGameLinkEl || !localPlayerCountEl) return;
+  const count = localPlayerCountEl.value || "2";
+  localGameLinkEl.href = "game.html?local=1&players=" + count;
+  syncPlayerCountSelects(count);
+}
+
+const storedCount = getStoredPlayerCount();
+syncPlayerCountSelects(storedCount);
+
 if (localPlayerCountEl) {
-  try {
-    const stored = sessionStorage.getItem("3xcristal.playerCount");
-    if (stored && localPlayerCountEl.querySelector('option[value="' + stored + '"]')) {
-      localPlayerCountEl.value = stored;
-    }
-  } catch (e) {}
   localPlayerCountEl.addEventListener("change", updateLocalGameLink);
   updateLocalGameLink();
+}
+
+if (hostPlayerCountEl) {
+  hostPlayerCountEl.addEventListener("change", function () {
+    syncPlayerCountSelects(hostPlayerCountEl.value || "2");
+  });
 }
 
 function getDisplayName() {
@@ -82,13 +104,15 @@ btnHost.addEventListener("click", async function () {
   btnHost.disabled = true;
   setMessage("Création de la partie…");
   try {
-    const data = await apiPost("/api/rooms/create", { name: name, password: password });
+    const maxPlayers = parseInt(hostPlayerCountEl && hostPlayerCountEl.value ? hostPlayerCountEl.value : "2", 10) || 2;
+    const data = await apiPost("/api/rooms/create", { name: name, password: password, maxPlayers: maxPlayers });
     goToGame({
       roomId: data.roomId,
       token: data.token,
       role: "host",
       name: name,
-      playerId: data.playerId
+      playerId: data.playerId,
+      maxPlayers: data.maxPlayers || maxPlayers
     });
   } catch (err) {
     setMessage(err.message, "error");
@@ -113,7 +137,8 @@ btnJoin.addEventListener("click", async function () {
       token: data.token,
       role: "guest",
       name: name,
-      playerId: data.playerId
+      playerId: data.playerId,
+      maxPlayers: data.maxPlayers || 2
     });
   } catch (err) {
     setMessage(err.message, "error");

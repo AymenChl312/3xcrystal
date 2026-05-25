@@ -3,10 +3,9 @@ const {
   saveRoom,
   getPlayerFromToken,
   filterStateForPlayer,
+  buildRoomMeta,
   jsonResponse
 } = require("../lib/rooms");
-
-const TURN_ORDER = ["south", "north"];
 
 module.exports = async function handler(req, res) {
   try {
@@ -20,18 +19,17 @@ module.exports = async function handler(req, res) {
       if (!room) return jsonResponse(res, 404, { error: "Partie introuvable." });
       const player = getPlayerFromToken(room, token);
       if (!player) return jsonResponse(res, 403, { error: "Accès refusé." });
-      const opponentName = player.role === "host" ? room.guestName : room.hostName;
-      const payload = {
+      const meta = buildRoomMeta(room);
+      const payload = Object.assign({
         roomId: room.id,
         status: room.status,
         role: player.role,
         playerId: player.playerId,
         name: player.name,
-        opponentName: opponentName,
         stateVersion: room.stateVersion,
         pendingActions: player.role === "host" ? room.pendingActions : [],
         state: filterStateForPlayer(room.state, player.playerId)
-      };
+      }, meta);
       if (room.stateVersion <= since && player.role !== "host") {
         payload.state = undefined;
       }
@@ -70,6 +68,9 @@ module.exports = async function handler(req, res) {
       }
 
       if (body.action) {
+        if (player.role !== "guest") {
+          return jsonResponse(res, 403, { error: "Seuls les invités envoient des actions distantes." });
+        }
         if (room.state && room.state.activePlayer !== player.playerId) {
           return jsonResponse(res, 403, { error: "Ce n'est pas votre tour." });
         }

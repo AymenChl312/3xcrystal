@@ -80,8 +80,74 @@ async function pwdDel(hash) {
 
 const ROOM_TTL = 60 * 60 * 24;
 
+const ONLINE_GUEST_SLOTS = {
+  2: ["north"],
+  3: ["west", "north"],
+  4: ["west", "north", "east"]
+};
+
+function clampPlayerCount(n) {
+  const v = parseInt(n, 10);
+  if (v < 2 || v > 4 || isNaN(v)) return 2;
+  return v;
+}
+
+function normalizeRoom(room) {
+  if (!room) return room;
+  room.maxPlayers = clampPlayerCount(room.maxPlayers || 2);
+  if (!Array.isArray(room.guests)) {
+    room.guests = [];
+    if (room.guestToken) {
+      room.guests.push({
+        token: room.guestToken,
+        name: room.guestName || "Joueur",
+        playerId: room.guestPlayerId || ONLINE_GUEST_SLOTS[room.maxPlayers][0]
+      });
+    }
+  }
+  return room;
+}
+
+function guestSlotsFor(room) {
+  return ONLINE_GUEST_SLOTS[clampPlayerCount(room.maxPlayers)] || ONLINE_GUEST_SLOTS[2];
+}
+
+function connectedPlayerCount(room) {
+  normalizeRoom(room);
+  return 1 + (room.guests ? room.guests.length : 0);
+}
+
+function buildPlayerNames(room) {
+  normalizeRoom(room);
+  const names = { south: room.hostName || "Hôte" };
+  (room.guests || []).forEach(function (g) {
+    if (g.playerId) names[g.playerId] = g.name;
+  });
+  return names;
+}
+
+function buildRoomMeta(room) {
+  normalizeRoom(room);
+  const connected = connectedPlayerCount(room);
+  const maxPlayers = room.maxPlayers;
+  const names = buildPlayerNames(room);
+  const others = Object.keys(names)
+    .filter(function (pid) { return pid !== "south"; })
+    .map(function (pid) { return names[pid]; })
+    .filter(Boolean);
+  return {
+    maxPlayers: maxPlayers,
+    connectedPlayers: connected,
+    playersNeeded: Math.max(0, maxPlayers - connected),
+    allJoined: connected >= maxPlayers,
+    playerNames: names,
+    opponentName: others[0] || null
+  };
+}
+
 async function getRoom(roomId) {
-  return storeGet("room:" + roomId);
+  const room = await storeGet("room:" + roomId);
+  return normalizeRoom(room);
 }
 
 async function saveRoom(room) {
@@ -89,7 +155,7 @@ async function saveRoom(room) {
   await storeSet("room:" + room.id, room, ROOM_TTL);
 }
 
-async function createRoom(name, password) {
+async function createRoom(name, password, maxPlayers) {
   const hash = hashPassword(password);
   const existingId = await pwdLookup(hash);
   if (existingId) {
@@ -98,16 +164,16 @@ async function createRoom(name, password) {
       throw new Error("Ce mot de passe est déjà utilisé par une partie active.");
     }
   }
+  const mp = clampPlayerCount(maxPlayers);
   const room = {
     id: randomRoomId(),
     passwordHash: hash,
     status: "waiting",
+    maxPlayers: mp,
     hostToken: randomToken(),
-    guestToken: null,
     hostName: name,
-    guestName: null,
     hostPlayerId: "south",
-    guestPlayerId: "north",
+    guests: [],
     state: null,
     stateVersion: 0,
     pendingActions: [],
@@ -119,7 +185,8 @@ async function createRoom(name, password) {
   return {
     roomId: room.id,
     token: room.hostToken,
-    playerId: room.hostPlayerId
+    playerId: room.hostPlayerId,
+    maxPlayers: mp
   };
 }
 
@@ -130,24 +197,29 @@ async function joinRoom(name, password) {
   const room = await getRoom(roomId);
   if (!room || room.passwordHash !== hash) throw new Error("Aucune partie trouvée avec ce mot de passe.");
   if (room.status === "closed") throw new Error("Cette partie est terminée.");
-  if (room.guestToken) throw new Error("La partie est déjà complète.");
-  room.guestToken = randomToken();
-  room.guestName = name;
+  const slots = guestSlotsFor(room);
+  if (room.guests.length >= slots.length) throw new Error("La partie est complète (" + room.maxPlayers + " joueurs).");
+  const playerId = slots[room.guests.length];
+  const token = randomToken();
+  room.guests.push({ token: token, name: name, playerId: playerId });
   room.status = "waiting";
   await saveRoom(room);
   return {
     roomId: room.id,
-    token: room.guestToken,
-    playerId: room.guestPlayerId
+    token: token,
+    playerId: playerId,
+    maxPlayers: room.maxPlayers
   };
 }
 
 function getPlayerFromToken(room, token) {
+  normalizeRoom(room);
   if (room.hostToken === token) {
     return { role: "host", playerId: room.hostPlayerId, name: room.hostName };
   }
-  if (room.guestToken === token) {
-    return { role: "guest", playerId: room.guestPlayerId, name: room.guestName };
+  const guest = (room.guests || []).find(function (g) { return g.token === token; });
+  if (guest) {
+    return { role: "guest", playerId: guest.playerId, name: guest.name };
   }
   return null;
 }
@@ -160,9 +232,8 @@ function hideHand(cards) {
 
 function filterStateForPlayer(fullState, viewerPlayerId) {
   if (!fullState) return null;
-  const TURN_ORDER = ["south", "north"];
   const filtered = JSON.parse(JSON.stringify(fullState));
-  TURN_ORDER.forEach(function (pid) {
+  Object.keys(filtered.players || {}).forEach(function (pid) {
     if (pid !== viewerPlayerId && filtered.players[pid]) {
       filtered.players[pid].hand = hideHand(filtered.players[pid].hand || []);
     }
@@ -183,6 +254,8 @@ module.exports = {
   saveRoom,
   getPlayerFromToken,
   filterStateForPlayer,
+  buildRoomMeta,
   jsonResponse,
-  ROOM_TTL
+  ROOM_TTL,
+  ONLINE_GUEST_SLOTS
 };

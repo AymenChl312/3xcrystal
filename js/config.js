@@ -69,6 +69,22 @@ function toLogicalPlayer(displayZoneId) {
   return VIEWER_DISPLAY_TO_LOGICAL[displayZoneId] || displayZoneId;
 }
 
+function applyPlayerCount(count) {
+  count = Math.max(2, Math.min(4, parseInt(count, 10) || 2));
+  PLAYER_COUNT = count;
+  if (count === 2) TURN_ORDER = ["south", "north"];
+  else if (count === 3) TURN_ORDER = ["south", "west", "north"];
+  else TURN_ORDER = ["north", "east", "south", "west"];
+  if (typeof gameBoardEl !== "undefined" && gameBoardEl) {
+    gameBoardEl.classList.remove("players-2", "players-3", "players-4");
+    gameBoardEl.classList.add("players-" + count);
+  }
+  try {
+    sessionStorage.setItem("3xcristal.playerCount", String(count));
+  } catch (e) {}
+  return count;
+}
+
 function initGameConfig() {
   const params = new URLSearchParams(window.location.search);
   let count = parseInt(params.get("players") || "0", 10);
@@ -79,14 +95,7 @@ function initGameConfig() {
       count = 2;
     }
   }
-  count = Math.max(2, Math.min(4, count || 2));
-  try {
-    sessionStorage.setItem("3xcristal.playerCount", String(count));
-  } catch (e) {}
-  PLAYER_COUNT = count;
-  if (count === 2) TURN_ORDER = ["south", "north"];
-  else if (count === 3) TURN_ORDER = ["south", "west", "north"];
-  else TURN_ORDER = ["north", "east", "south", "west"];
+  applyPlayerCount(count);
 }
 
 function isActivePlayer(playerId) {

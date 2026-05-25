@@ -8,7 +8,8 @@ module.exports = async function handler(req, res) {
     const password = body.password || "";
     if (name.length < 2) return jsonResponse(res, 400, { error: "Pseudo invalide." });
     if (password.length < 4) return jsonResponse(res, 400, { error: "Mot de passe trop court." });
-    const result = await createRoom(name, password);
+    const maxPlayers = body.maxPlayers;
+    const result = await createRoom(name, password, maxPlayers);
     return jsonResponse(res, 200, result);
   } catch (err) {
     return jsonResponse(res, 400, { error: err.message || "Erreur serveur" });

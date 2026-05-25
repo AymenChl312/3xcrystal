@@ -148,8 +148,11 @@ function onlineApplyRemoteState(remoteState) {
 
 function onlineUpdatePlayerLabels() {
   if (!onlineIsActive()) return;
-  PLAYER_LABELS.south = onlinePlayerNames.south || PLAYER_LABELS.south;
-  PLAYER_LABELS.north = onlinePlayerNames.north || PLAYER_LABELS.north;
+  ALL_PLAYER_IDS.forEach(function (pid) {
+    if (onlinePlayerNames[pid]) {
+      PLAYER_LABELS[pid] = onlinePlayerNames[pid];
+    }
+  });
 }
 
 function onlineUpdateBar(payload) {
@@ -159,16 +162,32 @@ function onlineUpdateBar(payload) {
   if (!bar) return;
   bar.hidden = false;
   const you = window.ONLINE.name;
-  const opp = payload.opponentName;
-  if (payload.status === "waiting" && window.ONLINE.isHost && !opp) {
-    statusEl.textContent = you + " — en attente d'un adversaire…";
-    oppEl.textContent = "Partagez le mot de passe de la partie";
-  } else if (payload.status === "waiting" && !window.ONLINE.isHost) {
+  const maxP = payload.maxPlayers || window.ONLINE.maxPlayers || 2;
+  const connected = payload.connectedPlayers || 1;
+  const needed = payload.playersNeeded != null ? payload.playersNeeded : Math.max(0, maxP - connected);
+  if (payload.status === "waiting" && !payload.allJoined) {
+    statusEl.textContent = you + " — salon (" + connected + "/" + maxP + ")";
+    if (window.ONLINE.isHost) {
+      oppEl.textContent = needed > 0
+        ? "En attente de " + needed + " joueur" + (needed > 1 ? "s" : "") + " — partagez le mot de passe"
+        : "Tous les joueurs sont là — démarrage…";
+    } else {
+      oppEl.textContent = "En attente des autres joueurs (" + connected + "/" + maxP + ")";
+    }
+  } else if (payload.status === "waiting" && payload.allJoined && !window.ONLINE.isHost) {
     statusEl.textContent = you + " — connecté";
-    oppEl.textContent = "En attente que " + (payload.opponentName || "l'hôte") + " lance la partie";
+    oppEl.textContent = "La partie va démarrer…";
   } else {
-    statusEl.textContent = you + (onlineIsMyTurn() ? " — à vous de jouer" : " — tour adversaire");
-    oppEl.textContent = opp ? "vs " + opp : "";
+    statusEl.textContent = you + (onlineIsMyTurn() ? " — à vous de jouer" : " — en attente");
+    const others = [];
+    if (payload.playerNames) {
+      Object.keys(payload.playerNames).forEach(function (pid) {
+        if (pid !== window.ONLINE.playerId && payload.playerNames[pid]) {
+          others.push(payload.playerNames[pid]);
+        }
+      });
+    }
+    oppEl.textContent = others.length ? "vs " + others.join(", ") : "";
   }
 }
 
@@ -245,13 +264,18 @@ async function onlinePoll() {
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || "Sync failed");
 
-    onlinePlayerNames.south = data.role === "host" ? data.name : data.opponentName;
-    onlinePlayerNames.north = data.role === "guest" ? data.name : data.opponentName;
-    if (data.role === "host" && data.name) onlinePlayerNames.south = data.name;
-    if (data.role === "guest" && data.name) onlinePlayerNames.north = data.name;
-    if (data.opponentName) {
-      if (window.ONLINE.isHost) onlinePlayerNames.north = data.opponentName;
-      else onlinePlayerNames.south = data.opponentName;
+    if (data.maxPlayers) {
+      window.ONLINE.maxPlayers = data.maxPlayers;
+      if (typeof applyPlayerCount === "function") applyPlayerCount(data.maxPlayers);
+    }
+    if (data.playerNames) {
+      onlinePlayerNames = Object.assign({}, data.playerNames);
+    } else {
+      if (data.name) onlinePlayerNames[window.ONLINE.playerId] = data.name;
+      if (data.opponentName) {
+        const otherId = window.ONLINE.playerId === "south" ? "north" : "south";
+        onlinePlayerNames[otherId] = data.opponentName;
+      }
     }
     onlineUpdatePlayerLabels();
     onlineUpdateBar(data);
@@ -275,7 +299,7 @@ async function onlinePoll() {
       }
     }
 
-    if (window.ONLINE.isHost && data.opponentName && (!state || !state.gameStarted)) {
+    if (window.ONLINE.isHost && data.allJoined && (!state || !state.gameStarted)) {
       setupGame();
     }
   } catch (err) {
@@ -398,20 +422,21 @@ function initOnlineGame() {
     window.location.href = "/";
     return;
   }
+  const maxPlayers = session.maxPlayers || 2;
   window.ONLINE = {
     roomId: session.roomId,
     token: session.token,
     role: session.role,
     name: session.name,
     playerId: session.playerId,
+    maxPlayers: maxPlayers,
     isHost: session.role === "host",
     lastHandledActionIds: []
   };
-  PLAYER_COUNT = 2;
-  TURN_ORDER = ["south", "north"];
-  if (gameBoardEl) {
-    gameBoardEl.classList.remove("players-3", "players-4");
-    gameBoardEl.classList.add("players-2");
+  if (typeof applyPlayerCount === "function") {
+    applyPlayerCount(maxPlayers);
+  } else {
+    PLAYER_COUNT = maxPlayers;
   }
   rebuildViewRotation();
   onlinePatchRenderAll();
